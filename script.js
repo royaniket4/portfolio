@@ -430,23 +430,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const pills = grid.querySelectorAll('.pill');
     let active = null;
+    let current = '';
 
-    function show(pill) {
-      const name = pill.textContent.trim();
-      const cat = pill.closest('.skill-cat')?.querySelector('h3')?.textContent.trim() || '';
-      const desc = skillMeta[name.toLowerCase()] || `${cat} — applied across assessments, projects, and internships.`;
-      cmdEl.textContent = 'inspect --skill ' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const categoryMeta = {
+      'VAPT & Security Testing': 'End-to-end testing — from static and dynamic analysis to manual exploitation and remediation reporting.',
+      'Security Tools': 'The day-to-day toolkit for recon, web and mobile testing, code analysis, and SOC work.',
+      'Programming & Development': 'Security tooling and full-stack apps built in Python, C/C++, Java, JavaScript, and React.',
+      'AI Engineering · Vibe Coding': 'AI-assisted development stack for prototyping, automation, and agentic coding workflows.',
+      'Cloud & Platforms': 'Cloud security and access-control work across AWS, Linux, Windows, and virtual labs.'
+    };
+
+    function paint(cmd, cat, desc) {
+      if (current === cmd + desc) return;
+      current = cmd + desc;
+      cmdEl.textContent = cmd;
       catEl.textContent = '// ' + cat;
       descEl.textContent = desc;
       descEl.classList.remove('is-updating');
       void descEl.offsetWidth;
       descEl.classList.add('is-updating');
+    }
+
+    function show(pill) {
+      const name = pill.textContent.trim();
+      const cat = pill.closest('.skill-cat')?.querySelector('h3')?.textContent.trim() || '';
+      const desc = skillMeta[name.toLowerCase()] || `${cat} — applied across assessments, projects, and internships.`;
+      paint('inspect --skill ' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), cat, desc);
       if (active && active !== pill) active.classList.remove('is-active');
       pill.classList.add('is-active');
       active = pill;
     }
 
+    function showCategory(catEl) {
+      const name = catEl.querySelector('h3')?.textContent.trim() || '';
+      const desc = categoryMeta[name] || 'Hands-on skills from real assessments and projects.';
+      paint('inspect --category ' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), 'category', desc);
+      if (active) active.classList.remove('is-active');
+      active = null;
+    }
+
     function reset() {
+      current = '';
       cmdEl.textContent = 'inspect --skill';
       catEl.textContent = '// ready';
       descEl.textContent = defaultText;
@@ -457,13 +481,14 @@ document.addEventListener('DOMContentLoaded', () => {
     pills.forEach(pill => {
       const name = pill.textContent.trim();
       pill.tabIndex = 0;
-      pill.title = skillMeta[name.toLowerCase()] || name;
-      if (!skillMeta[name.toLowerCase()]) pill.title = `${name} — used in security projects and internships`;
+      pill.title = skillMeta[name.toLowerCase()] || `${name} — used in security projects and internships`;
     });
 
     grid.addEventListener('pointerover', e => {
       const pill = e.target.closest('.pill');
-      if (pill) show(pill);
+      if (pill) { show(pill); return; }
+      const cat = e.target.closest('.skill-cat');
+      if (cat) showCategory(cat);
     });
     grid.addEventListener('focusin', e => {
       const pill = e.target.closest('.pill');
